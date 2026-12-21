@@ -23,7 +23,22 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./dist
+      - name: Publish to gh-pages
+        env:
+          GH_PAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin "https://x-access-token:${GH_PAGES_TOKEN}@github.com/${{ github.repository }}"
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git fetch origin gh-pages
+            git switch gh-pages
+          else
+            git switch --orphan gh-pages
+          fi
+          git rm -rf . >/dev/null 2>&1 || true
+          cp -a dist/. .
+          touch .nojekyll
+          git add -A
+          git diff --cached --quiet || git commit -m "Deploy Aetheris Pages"
+          git push origin gh-pages
